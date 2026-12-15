@@ -1,0 +1,34 @@
+rafael@debian:~/tor-sim$ grep -B 2 "ip_addr:" shadow.yaml && cat conf/tgen.server.graphml.xml
+  4uthority:
+    network_node_id: 0
+    ip_addr: 100.0.0.1
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">
+  <key attr.name="serverport" attr.type="string" for="node" id="d0" />
+  <graph edgedefault="directed">
+    <node id="start">
+      <data key="d0">80</data>
+    </node>
+  </graph>
+</graphml>
+
+
+From your output, we can already identify the client, guards, and exits:
+
+Tor client (torclient): 11.0.0.9 (receiving return traffic on ephemeral ports 39677, 46249, 30303)
+
+Guard relays: 11.0.0.7 (746 packets) and 11.0.0.8 (461 packets) on ORPort 9111
+
+Exit relays: 11.0.0.2 (exit1) and 11.0.0.3 (exit2)
+
+Directory authority (4uthority): 100.0.0.1 (ignore 100.0.0.1:9111 and 100.0.0.1:9112 so directory traffic is excluded)
+
+fileserver did not appear in the top 6 entries of exit1 or exit2 only because fileserver sends larger download streams back to the exits (src_port 80), so outgoing requests to fileserver:80 had slightly fewer than 745 packets.
+
+
+
+
+guard_ips = {"11.0.0.7", "11.0.0.8"}
+tor_orports = {9111}
+
+fileserver_ips = {"11.0.0.4"}
+fileserver_ports = {80}
