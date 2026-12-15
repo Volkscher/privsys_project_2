@@ -1,0 +1,13 @@
+To use the docker compose:
+  - The compose creates an nginx server (testing-tor is replaced by nginx-server) so if a testing-tor network is already defined it will fail on compose up.
+  - The compose has a "client" profile that launches the tor client-1 only. This way we can launch the network and the client separately
+Terminal:
+  cd "C:\Users\rafae\OneDrive\Ambiente de Trabalho\PrivSis\Proj2"
+  docker compose up -d
+  docker compose up --profile client up -d
+
+To check the network is up and running: 
+  Windows:
+    curl.exe -v -x socks5h://127.0.0.1:9055 http://10.5.1.50
+  Linux:
+    curl -v -x socks5h://127.0.0.1:9055 http://10.5.1.50

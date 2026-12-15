@@ -1,0 +1,67 @@
+services:
+  da-1:
+    image: da-1
+    container_name: da-1
+    command: sudo -u debian-tor tor
+    networks:
+      testing-tor: 
+        ipv4_address: 10.5.1.10
+  da-2:
+    image: da-2
+    container_name: da-2
+    command: sudo -u debian-tor tor
+    networks:
+      testing-tor: 
+        ipv4_address: 10.5.1.11
+  da-3:
+    image: da-3
+    container_name: da-3
+    command: sudo -u debian-tor tor
+    networks:
+      testing-tor:
+        ipv4_address: 10.5.1.12
+  guard-1:
+    image: guard-1
+    container_name: guard-1
+    command: sudo -u debian-tor tor
+    networks:
+      testing-tor:
+        ipv4_address: 10.5.1.20
+  middle-1:
+    image: middle-1
+    container_name: middle-1
+    command: sudo -u debian-tor tor
+    networks:
+      testing-tor: 
+        ipv4_address: 10.5.1.21
+  exit-1:
+    image: exit-1
+    container_name: exit-1
+    command: sudo -u debian-tor tor
+    networks:
+      testing-tor: 
+        ipv4_address: 10.5.1.30
+  client-1:
+    image: client-1
+    container_name: client-1
+    command: sudo -u debian-tor tor
+    profiles:
+      - client
+    ports:
+      - "9055:9050"
+    networks:
+      testing-tor:
+        ipv4_address: 10.5.1.40
+  nginx:
+    image: nginx
+    container_name: nginx-server
+    networks:
+      testing-tor:
+        ipv4_address: 10.5.1.50
+networks:
+  testing-tor:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.5.0.0/16
+
