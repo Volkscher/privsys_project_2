@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
-from scapy.all import IP, TCP, Raw, PcapReader, PcapWriter
+from scapy.all import IP, TCP, Raw, PcapReader, RawPcapReader, RawPcapWriter
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
@@ -320,35 +320,60 @@ def write_padded_pcap(
         / TCP(sport=sport, dport=dport, flags="PA")
         / Raw(b"\x00" * 514)  # 514-byte Tor PADDING cell payload
     )
-    # Build once and update .time per packet for speed
-    chaff_pkt = IP(chaff_raw)
 
     os.makedirs(os.path.dirname(dst_pcap) or ".", exist_ok=True)
     ci = 0
     n_chaff = len(chaff_ts)
     last_t = -1.0
 
-    with PcapReader(src_pcap) as reader, PcapWriter(dst_pcap, linktype=RAW_IPV4_LINKTYPE, sync=False) as writer:
-        for pkt in reader:
-            pkt_t = float(pkt.time)
-            while ci < n_chaff and chaff_ts[ci] <= pkt_t:
+    def _split_ts(ts: float, scale: int) -> tuple[int, int]:
+        sec = int(ts)
+        frac = int(round((ts - sec) * scale))
+        if frac >= scale:
+            sec += 1
+            frac -= scale
+        return sec, frac
+
+    with RawPcapReader(src_pcap) as reader:
+        nano = bool(getattr(reader, "nano", False))
+        scale = 1_000_000_000 if nano else 1_000_000
+        linktype = reader.linktype if reader.linktype is not None else RAW_IPV4_LINKTYPE
+        writer = RawPcapWriter(dst_pcap, linktype=linktype, nano=nano, sync=False)
+        try:
+            writer.write_header(None)
+            for raw_pkt, meta in reader:
+                pkt_t = meta.sec + meta.usec / scale
+                while ci < n_chaff and chaff_ts[ci] <= pkt_t:
+                    ct = max(float(chaff_ts[ci]), last_t)
+                    c_sec, c_usec = _split_ts(ct, scale)
+                    writer.write_packet(
+                        chaff_raw, sec=c_sec, usec=c_usec,
+                        caplen=len(chaff_raw), wirelen=len(chaff_raw),
+                    )
+                    last_t = ct
+                    ci += 1
+
+                if pkt_t < last_t:
+                    p_sec, p_usec = _split_ts(last_t, scale)
+                else:
+                    p_sec, p_usec = meta.sec, meta.usec
+                    last_t = pkt_t
+                writer.write_packet(
+                    raw_pkt, sec=p_sec, usec=p_usec,
+                    caplen=len(raw_pkt), wirelen=meta.wirelen,
+                )
+
+            while ci < n_chaff:
                 ct = max(float(chaff_ts[ci]), last_t)
-                chaff_pkt.time = ct
-                writer.write(chaff_pkt)
+                c_sec, c_usec = _split_ts(ct, scale)
+                writer.write_packet(
+                    chaff_raw, sec=c_sec, usec=c_usec,
+                    caplen=len(chaff_raw), wirelen=len(chaff_raw),
+                )
                 last_t = ct
                 ci += 1
-            if pkt_t < last_t:
-                pkt.time = last_t
-            else:
-                last_t = pkt_t
-            writer.write(pkt)
-
-        while ci < n_chaff:
-            ct = max(float(chaff_ts[ci]), last_t)
-            chaff_pkt.time = ct
-            writer.write(chaff_pkt)
-            last_t = ct
-            ci += 1
+        finally:
+            writer.close()
 
     return len(real_arr), n_chaff
 

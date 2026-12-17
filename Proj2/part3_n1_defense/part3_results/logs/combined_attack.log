@@ -1,0 +1,41 @@
+[ATTACK] Targeting victim='alice' (threshold=5)
+ * Serving Flask app 'attack_server'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:8080
+Press CTRL+C to quit
+[ATTACK] Suppressed non-victim (bob) [total dropped: 1] -> DROP
+127.0.0.1 - - [17/Dec/2026 16:14:21] "POST /message HTTP/1.1" 200 -
+[ATTACK] Suppressed non-victim (dave) [total dropped: 2] -> DROP
+127.0.0.1 - - [17/Dec/2026 16:14:22] "POST /message HTTP/1.1" 200 -
+[ATTACK] Suppressed non-victim (bob) [total dropped: 3] -> DROP
+127.0.0.1 - - [17/Dec/2026 16:14:22] "POST /message HTTP/1.1" 200 -
+[ATTACK] Suppressed non-victim (carol) [total dropped: 4] -> DROP
+127.0.0.1 - - [17/Dec/2026 16:14:22] "POST /message HTTP/1.1" 200 -
+[ATTACK] Suppressed non-victim (carol) [total dropped: 5] -> DROP
+127.0.0.1 - - [17/Dec/2026 16:14:22] "POST /message HTTP/1.1" 200 -
+[ATTACK] Intercepted VICTIM (alice) -> FORWARD
+127.0.0.1 - - [17/Dec/2026 16:14:22] "POST /message HTTP/1.1" 200 -
+[ATTACK] Suppressed non-victim (bob) [total dropped: 6] -> DROP
+127.0.0.1 - - [17/Dec/2026 16:14:22] "POST /message HTTP/1.1" 200 -
+[ATTACK] Victim seen! Flooding mix with 4 dummies...
+[ATTACK] Sent dummy 1/4
+[ATTACK] Sent dummy 2/4
+[ATTACK] Sent dummy 3/4
+[ATTACK] Sent dummy 4/4
+[ATTACK] Post-flood message from dave -> FORWARD
+127.0.0.1 - - [17/Dec/2026 16:14:23] "POST /message HTTP/1.1" 200 -
+[ATTACK] Post-flood message from eve -> FORWARD
+127.0.0.1 - - [17/Dec/2026 16:14:23] "POST /message HTTP/1.1" 200 -
+[ATTACK] Post-flood message from eve -> FORWARD
+127.0.0.1 - - [17/Dec/2026 16:14:23] "POST /message HTTP/1.1" 200 -
+[ATTACK] Post-flood message from bob -> FORWARD
+127.0.0.1 - - [17/Dec/2026 16:14:23] "POST /message HTTP/1.1" 200 -
+[ATTACK] Post-flood message from carol -> FORWARD
+127.0.0.1 - - [17/Dec/2026 16:14:23] "POST /message HTTP/1.1" 200 -
+[ATTACK] Post-flood message from bob -> FORWARD
+127.0.0.1 - - [17/Dec/2026 16:14:24] "POST /message HTTP/1.1" 200 -
+[ATTACK] Post-flood message from eve -> FORWARD
+127.0.0.1 - - [17/Dec/2026 16:14:24] "POST /message HTTP/1.1" 200 -
+[ATTACK] Post-flood message from eve -> FORWARD
+127.0.0.1 - - [17/Dec/2026 16:14:25] "POST /message HTTP/1.1" 200 -

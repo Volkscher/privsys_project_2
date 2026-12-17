@@ -1,0 +1,8 @@
+[bob] Waiting for next batch from mix at 127.0.0.1:9000…
+[bob] Batch arrived — 5 total in batch, 1 authentic message(s) for you.
+
+  -> YOU  from='alice'       to='bob'         body='my secret'
+          from='_d1'         to='_d1'         body='__dummy_0001__24836bcd__'
+          from='_d2'         to='_d2'         body='__dummy_0002__d53778a8__'
+          from='_d0'         to='_d0'         body='__dummy_0000__ce970d6e__'
+          from='_d3'         to='_d3'         body='__dummy_0003__59a49674__'

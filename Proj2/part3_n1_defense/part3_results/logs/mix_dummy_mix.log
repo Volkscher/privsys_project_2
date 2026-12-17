@@ -1,0 +1,14 @@
+16:13:52  [MIX]  INFO     Mix server listening on 127.0.0.1:9000  (mode=mix_dummy, threshold=5, mix_dummies=3, pool_keep=1)
+16:13:52  [MIX]  INFO     Mix internal control listening on 127.0.0.1:9002
+16:13:53  [MIX]  INFO     Waiter registered for recipient=_proxy_ (1 total waiters)
+16:13:53  [MIX]  INFO     Waiter registered for recipient=bob (2 total waiters)
+16:13:54  [MIX]  INFO     Pool: 1/5  (new msg id=8d177efc from=alice to=bob)
+16:13:54  [MIX]  INFO     Pool: 2/5  (new msg id=7635e965 from=_d0 to=_d0)
+16:13:54  [MIX]  INFO     Pool: 3/5  (new msg id=53c27e7d from=_d1 to=_d1)
+16:13:54  [MIX]  INFO     Pool: 4/5  (new msg id=97ab6c46 from=_d2 to=_d2)
+16:13:54  [MIX]  INFO     Pool: 5/5  (new msg id=09c91de8 from=_d3 to=_d3)
+16:13:54  [MIX]  INFO     *** BATCH #1 FIRED — 7 messages (4 from pool, 3 mix dummies, 1 kept in pool) ***
+16:13:54  [MIX]  INFO     Delivered batch of 7 msgs to recipient=_proxy_
+16:13:54  [MIX]  INFO     Delivered batch of 7 msgs to recipient=bob
+16:13:54  [MIX]  INFO     Pool: 2/5  (new msg id=b0900638 from=dave to=alice)
+16:13:54  [MIX]  INFO     Pool: 3/5  (new msg id=b77f48bb from=eve to=bob)

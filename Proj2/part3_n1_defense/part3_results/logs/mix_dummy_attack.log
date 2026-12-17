@@ -1,0 +1,31 @@
+[ATTACK] Targeting victim='alice' (threshold=5)
+ * Serving Flask app 'attack_server'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:8080
+Press CTRL+C to quit
+[ATTACK] Suppressed non-victim (bob) [total dropped: 1] -> DROP
+127.0.0.1 - - [17/Dec/2026 16:13:53] "POST /message HTTP/1.1" 200 -
+[ATTACK] Suppressed non-victim (carol) [total dropped: 2] -> DROP
+127.0.0.1 - - [17/Dec/2026 16:13:54] "POST /message HTTP/1.1" 200 -
+[ATTACK] Intercepted VICTIM (alice) -> FORWARD
+127.0.0.1 - - [17/Dec/2026 16:13:54] "POST /message HTTP/1.1" 200 -
+[ATTACK] Victim seen! Flooding mix with 4 dummies...
+[ATTACK] Sent dummy 1/4
+[ATTACK] Sent dummy 2/4
+[ATTACK] Sent dummy 3/4
+[ATTACK] Sent dummy 4/4
+
+============================================================
+ATTACK RESULT (Batch #1)
+  Total in batch : 7
+  Dummies removed: 4
+  Honest dropped : 2
+  Remaining non-dummy messages (3): [{'from': 'anonymous', 'to': 'bob', 'body': 'K5yl5uOC7cmwV7afZZ/SEjq+8nxrWz0tFd0TN7lwJWDLChWRSt0JltxfFp5xCM92rWwXIxzlqMLs4+Xn8M6VqMCkaGQeXSur2D3oMCrQT4qVvWxwKQdCuEEcIKw6gGkY', 'id': '4c73ad08'}, {'from': 'anonymous', 'to': 'carol', 'body': 'SJltCVyvfx7AXxRFJR9z7vwS6v/VGpifnlf0AX77SK4Dg8VHKvd6lgpYXCW2hfMcjXHmzzOqVBPaeWCvw+LQ/SdFbokZwSxQ0nNe8E56XIh/2bR9UtkI/OhYwz9D1Ap8', 'id': 'd1a4cddc'}, {'from': 'anonymous', 'to': 'alice', 'body': 'qKzxEu56W5SqV0J0uXe1qW1PYAuPv56Zaocm3vgDhOdIos4nat+3ozIg2BDVtBERf2XlHSZqmrsrMb4yLUP3Io7BbFDS/7jf7+N1iVYQo85xpnAJKc0IlcXVnduriClX', 'id': '32790310'}]
+============================================================
+
+127.0.0.1 - - [17/Dec/2026 16:13:54] "POST /batch HTTP/1.1" 200 -
+[ATTACK] Post-flood message from dave -> FORWARD
+127.0.0.1 - - [17/Dec/2026 16:13:54] "POST /message HTTP/1.1" 200 -
+[ATTACK] Post-flood message from eve -> FORWARD
+127.0.0.1 - - [17/Dec/2026 16:13:54] "POST /message HTTP/1.1" 200 -

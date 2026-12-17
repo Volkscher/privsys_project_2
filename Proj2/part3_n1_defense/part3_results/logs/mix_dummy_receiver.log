@@ -1,0 +1,11 @@
+[bob] Waiting for next batch from mix at 127.0.0.1:9000…
+[bob] Batch arrived — 7 total in batch, 0 authentic message(s) for you.
+
+          from='anonymous'   to='_d3'         body='__dummy_0003__72376806__'
+  DECOY   from='anonymous'   to='bob'         body='<undecryptable cover>'
+          from='anonymous'   to='_d2'         body='__dummy_0002__c05ad1d5__'
+          from='anonymous'   to='_d0'         body='__dummy_0000__64045922__'
+          from='anonymous'   to='carol'       body='SJltCVyvfx7AXxRFJR9z7vwS6v/VGpifnlf0AX77'
+          from='anonymous'   to='alice'       body='qKzxEu56W5SqV0J0uXe1qW1PYAuPv56Zaocm3vgD'
+          from='anonymous'   to='_d1'         body='__dummy_0001__f9b3c8e4__'
+  (no authentic messages addressed to 'bob' in this batch)
