@@ -1,0 +1,195 @@
+\documentclass[sigconf]{acmart}
+
+\settopmatter{printacmref=false}
+\setcopyright{none}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\acmConference[Systems Privacy '26]{Systems Privacy Project 2 - Improving the Attack and, Defending Against It}{December 2026}{}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{subcaption}
+
+\begin{document}
+
+\title{Systems Privacy Project 2 - Improving the Attack and, Defending Against It}
+
+\author{Rafael Pires, 70068}
+\affiliation{%
+  \institution{NOVA FCT}
+}
+
+\begin{abstract}
+Low-latency onion routing networks such as Tor and high-latency threshold mixes face traffic-analysis threats: end-to-end flow correlation by Global Passive Adversaries and active $(n-1)$ flushing attacks by Global Active Adversaries. In this project, we first replace fragile inter-packet arrival times (IPATs) Pearson correlation with \emph{Time-Binned Spearman's $\rho$ Cross-Correlation}, a non-ML signal-processing metric evaluated on a $10 \times 10$ multi-client Shadow Tor simulation. While naive IPAT Pearson's $r$ and sliding IPAT cross-correlation achieve only $0/10$ ($\text{AUC}=0.528$) and $1/10$ ($\text{AUC}=0.504$) Top-1 accuracy, our metric achieves $10/10$ Top-1 accuracy ($\text{AUC}=1.000$) even when restricted to the strict global overlap window where all 20 flows are active simultaneously. Second, we evaluate four client-side chaff padding strategies (Poisson, Constant-Rate, Adaptive WTF-PAD-inspired, and Compound-Poisson Decoy Bursts) up to ${\sim}980\%$ packet overhead; we show that rank-invariant Spearman correlation resists pure additive constant-rate padding ($\rho=0.829$), whereas burst-shaped decoys reduce true-pair correlation from $0.808$ to $0.308$. Finally, we harden a Lab~8 threshold mix against $(n-1)$ attacks using two false-traffic defenses---mix-generated opaque cover dummies with pool retention and authenticated heartbeat loops---reducing attack success from $100\%$ to $0\%$ against an unmodified attacker with $1.101\text{ s}$ detection latency and $0\%$ false alarms under slow honest traffic.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+Network encryption protects message payloads, but packet timing, volume, and routing metadata will still allow adversaries to link senders and receivers. Tor~\cite{dingledine2004tor} hides the sender-receiver relationships from local eavesdroppers, yet an adversary observing both the client to guard link and the exit to server route can perform statistical flow correlation~\cite{levine2004timing,murdoch2005lowcost}. Conversely, threshold mixes~\cite{serjantov2003trickling} batch and reorder messages to defeat passive timing correlation, but are vulnerable to active $(n-1)$ attacks in which an adversary suppresses honest traffic and floods the mix with $n-1$ dummies to isolate a victim's message.
+
+In lab 7, we observed two concrete gaps. First, correlating raw Inter-Packet Arrival Times (IPATs) with Pearson's $r$ or IPAT sliding cross-correlation fails on realistic Shadow Tor traces~\cite{jansen2012shadow}: TCP segments at the exit do not map one-to-one to 512-byte Tor cells at the client, and a single dropped, merged, or control packet misaligns all subsequent IPATs. Second, our Lab~8 threshold mix exposes plaintext sender metadata and flushes unconditionally whenever $n$ messages accumulate, giving an unmodified $(n-1)$ attack server a $100\%$ isolation rate.
+
+The idea was: (1) aggregate packet arrivals into equal-width time bins and measure rank-order similarity across bounded time lags using Spearman's $\rho$, and (2) use structured false traffic,burst-mimicking client chaff against correlation, and opaque mix-generated cover dummies plus authenticated heartbeat loops against $(n-1)$ flooding.
+\begin{itemize}
+  \item \textbf{Non-ML Correlation Metric:} Implemented Time-Binned Spearman's $\rho$ Cross-Correlation and evaluated it on $100$ client-exit pairs ($10$ matching, $90$ non-matching) in Shadow, achieving $10/10$ Top-1 accuracy and $\text{AUC}=1.000$ without exploiting flow start/end times.
+  \item \textbf{Client-Side Chaff Analysis:} Injected four Scapy-based padding strategies into client PCAPs and quantify why rank-based correlation resists constant-rate filling while degrading under burst-shaped decoy traffic.
+  \item \textbf{$(n-1)$ Mix Defenses:} A mix-generated opaque cover dummies (with pool retention) and authenticated heartbeat loops from the Lab8 source code, cutting attack success from $100\%$ to $0\%$.
+\end{itemize}
+
+\section{System Model}
+Two distinct system and threat models were considered for the Tor correlation experiments (Part1 and Part2) and the threshold mix experiments (Part3).
+
+\textbf{Tor Traffic Correlation Model.} A private Tor network simulated in Shadow~\cite{jansen2012shadow} (using Debian 13 in a Virtual Machine) consists of one directory authority, four middle relays, two exit relays (\texttt{exit1}, \texttt{exit2}), ten HTTP file servers (\texttt{11.0.1.1--10}), and ten concurrent clients (\texttt{torclient1--10}) running TGen. A passive global observer records PCAPs at each client--guard link (\texttt{ORPort 9111}) and each exit--server link (\texttt{HTTP port 80}). The adversary is computationally bounded, cannot break Tor's layered encryption, and attempts only passive flow linking. Client-side padding (Part~2) is applied exclusively at the client--guard link (modeling padding cells dropped at the guard), leaving exit traces unmodified.
+
+\textbf{Threshold Mix Model.} The Lab8 mixnet comprises honest clients, a threshold mix (\texttt{mix\_server.py}, $N=5$), receivers, and an untrusted intercept proxy (\texttt{proxy.py}) controlled by an active adversary (\texttt{attack\_server.py}). The adversary can observe, drop, or forward any message entering the proxy and inject $N-1$ dummy messages directly to the mix. We assume clients and receivers share lightweight symmetric keys for fixed-size authenticated envelopes (\texttt{envelope.py}), and the mix can verify authenticated loop heartbeats dispatched by a trusted heartbeat sender through the proxy. Denial-of-service against all network links is out of scope, as is hiding the plaintext \texttt{to} field required for Lab~8 receiver filtering.
+
+\section{Related Work}
+\textbf{Flow Correlation.} Early statistical confirmation attacks correlated packet timing or counts across fixed intervals using cross-correlation~\cite{levine2004timing}, probe-modulated traffic~\cite{murdoch2005lowcost}, and windowed counts~\cite{shmatikov2006timing}. Modern systems such as DeepCorr~\cite{nasr2018deepcorr} and DeepCoFFEA~\cite{oh2022deepcoffea} use deep metric learning to achieve high accuracy on short windows, but require GPU training; our work stays strictly in the classical statistical regime.
+
+\textbf{Traffic Padding.} Constant-rate padding~\cite{shmatikov2006timing} hides traffic bursts only when real traffic is shaped/delayed to a fixed rate ceiling. Adaptive Padding~\cite{shmatikov2006timing} and WTF-PAD~\cite{juarez2016wtfpad} inject bursts into idle gaps to mimic real traffic without delaying packets, inspiring our third and fourth padding strategies.
+
+\textbf{$(n-1)$ Defenses.} Serjantov et al.~\cite{serjantov2003trickling} analyzed how pool mixes and mix-generated dummies mitigate blending attacks. Danezis and Sassaman~\cite{danezis2003heartbeat} introduced heartbeat (loop) traffic in Red-Green-Black mixes so the mix detects when an active adversary blocks honest messages. We adapt both mechanisms to the Lab~8 proxy architecture.
+
+\section{Background}
+\textbf{Pearson's $r$ vs.\ IPAT Cross-Correlation.} Given two IPAT vectors $x$ and $y$ truncated to $\min(|x|,|y|)$, Pearson's $r$ measures linear alignment at zero offset. Sliding cross-correlation computes $\max_k \text{Pearson}(x, y_{k:k+|x|})$ over shifts $k$. Both fail across Tor because TCP segmentation and 512-byte Tor cells produce different packet counts ($|x| \neq |y|$), and long idle gaps create extreme IPAT outliers that dominate variance.
+
+\textbf{$(n-1)$ Attack.} A threshold mix flushes when $|\text{pool}| = N$. In Lab8, \texttt{attack\_server.py} drops all non-victim messages at \texttt{proxy.py}, forwards one victim message, injects $N-1$ dummies (\texttt{\_d0..}) directly to port \texttt{9000}, and subtracts its known dummy bodies from \texttt{POST /batch} to isolate the victim.
+
+\section{Main Idea}
+\subsection{Part 1: Time-Binned Spearman's $\rho$}
+To eliminate packet-index misalignment and outlier sensitivity, we convert raw timestamps $T_c, T_e$ into aligned, equal-width time-bin histograms $H_c, H_e$ of bin width $\Delta t = 0.5\text{ s}$ over the overlapping span $[t_{\text{lo}}, t_{\text{hi}}]$. We then search integer bin lags $k \in [-L, +L]$ corresponding to $\pm 5.0\text{ s}$ and take the maximum Spearman rank correlation:
+\begin{equation}
+  S(T_c, T_e) = \max_{|k| \le L} \rho_{\text{Spearman}}\!\left(H_c^{(k)},\, H_e^{(k)}\right).
+\end{equation}
+Rank transformation makes $S$ invariant to monotonic differences between Tor-cell counts and HTTP TCP segment counts while tolerating network latency via lag search.
+
+\subsection{Part 2: Client-Side Chaff Padding}
+Using Scapy's \texttt{RawPcapReader}/\texttt{RawPcapWriter} (preserving Shadow's \texttt{DLT\_RAW} linktype $101$ and strictly non-decreasing timestamps), we inject 514-byte Tor-sized chaff packets into client flows under four strategies:
+\begin{enumerate}
+  \item \textbf{Random (Poisson):} Homogeneous Poisson arrivals across $[t_{\text{start}}, t_{\text{end}}]$ at rates $2$--$300\text{ pkts/s}$.
+  \item \textbf{Constant-Rate:} Deterministic fixed slots ($2$--$300\text{ Hz}$), inserting one chaff packet at the midpoint of every empty slot.
+  \item \textbf{Adaptive (WTF-PAD-inspired):} Two-state gap filling that emits exponential-IAT bursts whenever an inter-packet gap exceeds threshold $\tau \in [0.015, 2.0]\text{ s}$.
+  \item \textbf{Decoy Bursts (Compound Poisson):} Poisson-timed bursts ($0.15$--$1.80\text{ Hz}$) with log-normal packet counts ($\mathbb{E}[B] \in [20, 170]$, $\sigma = 0.7$) concentrated inside $0.20$--$0.25\text{ s}$ windows to create competing high-rank bins.
+\end{enumerate}
+
+\subsection{Part 3: Defending Against $(n-1)$ Attacks}
+We leave \texttt{proxy.py} and \texttt{attack\_server.py} unmodified and harden \texttt{mix\_server.py}, \texttt{client.py}, and \texttt{receiver.py}:
+
+\textbf{Opaque Envelope (\texttt{envelope.py}).} All client messages, mix dummies, and heartbeats use a fixed 128-character base64 authenticated payload ($96$ raw bytes: $16$-byte nonce, $64$-byte stream ciphertext, $16$-byte HMAC-SHA256 tag), preventing size or syntax fingerprinting.
+
+\textbf{Defense 1: Mix Dummies + Pool Retention (\texttt{mix\_dummy}).} On each flush, the mix retains $k=1$ random pool message (\texttt{pool\_keep=1}), redacts \texttt{from} to \texttt{"anonymous"}, and injects $3$ random-recipient opaque cover dummies. Because the unmodified \texttt{attack\_server.py} isolates a victim by subtracting its own dummy bodies from \texttt{POST /batch} and checking for a single remaining message, the mix dummies plus retained pool message yield multiple indistinguishable payloads and prevent isolation.
+
+\textbf{Defense 2: Heartbeat Loop (\texttt{heartbeat}).} A sender (\texttt{heartbeat\_sender.py}) dispatches authenticated heartbeat tokens through \texttt{proxy.py} using ordinary user pseudonyms (\texttt{bob}, \texttt{carol}, \texttt{dave}, \texttt{eve}) at interval $0.35\text{ s}$ (attack runs) or $0.5\text{ s}$ (honest/slow runs) and registers expected IDs via an internal control port (\texttt{9002}). Before flushing, the mix requires a fresh heartbeat; if $2$ consecutive heartbeats miss the grace window ($0.7\text{ s}$ in attack runs; $1.2\text{ s}$ in slow-honest runs), the mix raises an alert and halts batch emission.
+
+\section{Evaluation and Validation}
+Our evaluation answers four questions: \textbf{(Q1)} Does Time-Binned Spearman outperform IPAT Pearson and Cross-Correlation on concurrent Tor flows? \textbf{(Q2)} Does it rely on flow start/end leakage? \textbf{(Q3)} How much padding overhead is required to defeat each metric? \textbf{(Q4)} How effective and costly are our $(n-1)$ defenses?
+
+\subsection{Part 1: Multi-Client Flow Correlation (Q1, Q2)}
+Simulated 10 concurrent \texttt{torclient}--\texttt{fileserver} pairs in Shadow ($35\text{ min}$ simulated time, $50\text{ ms}$ node latency, staggered TGen starts at $1500$--$1545\text{ s}$). Table~\ref{tab:part1} and Figures~\ref{fig:part1}--\ref{fig:part1_roc} summarize all $10 \times 10$ results.
+
+\begin{table}[t]
+\centering
+\caption{10$\times$10 Shadow flow correlation results (skipping bootstrap $t < 1490\text{ s}$).}
+\label{tab:part1}
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Metric} & \textbf{Top-1} & \textbf{AUC} & \textbf{Pos Mean} & \textbf{Neg Mean} \\
+\midrule
+Pearson's $r$ (IPAT) & 0/10 (0\%) & 0.528 & -0.0017 & -0.0006 \\
+Cross-Corr (IPAT) & 1/10 (10\%) & 0.504 & 0.0959 & 0.1043 \\
+Spearman ($0.5\text{ s}$, full) & \textbf{10/10 (100\%)} & \textbf{1.000} & \textbf{0.6619} & 0.1414 \\
+Spearman ($0.5\text{ s}$, pairwise) & \textbf{10/10 (100\%)} & \textbf{1.000} & \textbf{0.8075} & 0.1094 \\
+Spearman ($0.5\text{ s}$, global) & \textbf{10/10 (100\%)} & \textbf{1.000} & \textbf{0.7993} & 0.1401 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/part1_heatmaps.png}
+  \caption{$10 \times 10$ correlation matrices for Pearson IPAT, Cross-Corr IPAT, and Time-Binned Spearman ($0.5\text{ s}$).}
+  \label{fig:part1}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/part1_roc.png}
+  \caption{ROC comparison answering Q1: IPAT baselines perform near random ($\text{AUC} \approx 0.50$--$0.53$) while Time-Binned Spearman achieves $\text{AUC}=1.000$.}
+  \label{fig:part1_roc}
+\end{figure}
+
+To verify \textbf{Q2}, we restricted all 20 flows to their strict global overlap window $[1545.15\text{ s}, 1705.32\text{ s}]$ ($160.2\text{ s}$ where every client and exit is active). On this window, IPAT Pearson ($2/10$, $\text{AUC}=0.600$) and IPAT Cross-Corr ($0/10$, $\text{AUC}=0.322$) remain near random, whereas Time-Binned Spearman achieves $10/10$ Top-1 and $\text{AUC}=1.000$ across all tested bin widths $\Delta t \in \{0.1, 0.25, 0.5, 1.0\}\text{ s}$ (Figure~\ref{fig:overlap}), with winning true-pair lag averaging $0.05\text{ s}$ (matching the $50\text{ ms}$ simulated latency).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/part1_overlap_check.png}
+  \caption{Window-mode ROC across full-span, pairwise-overlap, and global-overlap evaluations (left), and pairwise-overlap Spearman $\rho$ across bin widths $\Delta t \in \{0.1, 0.25, 0.5, 1.0\}\text{ s}$ (right).}
+  \label{fig:overlap}
+\end{figure}
+
+\subsection{Part 2: Padding Effectiveness vs.\ Overhead (Q3)}
+Figures~\ref{fig:part2_auc} and~\ref{fig:part2} evaluate all three correlation metrics against chaff overhead ($\text{chaff} / \text{real} \times 100\%$), averaged over $3$ trials for randomized strategies (and $1$ trial for deterministic Constant-Rate), using the pairwise-overlap baseline ($\rho_{\text{pos}}=0.808$, $\rho_{\text{neg}}=0.109$). Across all four strategies, Tor's cell framing already broke Pearson's $r$ ($\text{AUC}=0.361$--$0.635$) and IPAT Cross-Correlation ($\text{AUC}=0.455$--$0.566$) at $0\%$ overhead, leaving both near random guessing regardless of padding.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/part2_padding_auc.png}
+  \caption{ROC AUC vs.\ chaff overhead across all three correlation metrics for each padding strategy.}
+  \label{fig:part2_auc}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/part2_spearman_comparison.png}
+  \caption{Spearman ($0.5\text{ s}$) Top-1 accuracy and true-vs-false score separation vs.\ chaff overhead across four padding strategies.}
+  \label{fig:part2}
+\end{figure}
+
+Three key findings emerge for Time-Binned Spearman:
+\begin{itemize}
+  \item \textbf{Random (Poisson) Plateaus Early:} Poisson padding drops $\rho_{\text{pos}}$ from $0.808$ to $0.694$ at $6.4\%$ overhead (by breaking ties among empty bins), then stalls at $\rho_{\text{pos}}=0.498$ even at $961.0\%$ overhead ($300\text{ pkts/s}$ adds ${\sim}150$ uniform packets per $0.5\text{ s}$ bin, leaving real burst ranks intact).
+  \item \textbf{Additive Constant-Rate Fails Against Ranked Correlation:} Raising quiet bins to a uniform floor (up to $150\text{ pkts}/0.5\text{ s}$ at $300\text{ Hz}$, $953.8\%$ overhead) leaves real TGen download bursts ($259$--$1087\text{ pkts}/0.5\text{ s}$) strictly at the top of the rank order, keeping $\rho_{\text{pos}} = 0.829$ and $\text{AUC}=1.000$. Defeating correlation with constant-rate traffic requires shaping/delaying real bursts, not merely filling idle slots.
+  \item \textbf{Burst-Shaped Chaff Degrades Separation:} Adaptive WTF-PAD drops $\rho_{\text{pos}}$ steeply at moderate overhead ($0.548$ at $20.8\%$, $0.430$ at $68.1\%$, $0.392$ at $222.1\%$) before rebounding slightly when small $\tau$ mimics constant-rate filling. Compound-Poisson Decoy Bursts directly inject competing high-rank bins, driving $\rho_{\text{pos}}$ down to $0.308$ at $979.9\%$ overhead. Even at $0.308$, $\rho_{\text{neg}} \approx 0.080$ keeps Top-1 at $100\%$, demonstrating the resilience of ranked binned correlation over $205$--$346\text{ s}$ pairwise-overlap flows ($410$--$691$ bins at $\Delta t = 0.5\text{ s}$).
+\end{itemize}
+
+\subsection{Part 3: N-1 Defense Evaluation (Q4)}
+We ran $3$ attack trials per mode against the unmodified Lab8 proxy and attack server ($N=5$, victim \texttt{alice}), plus honest-traffic runs ($10$ real messages, no attacker) and $3$ slow-honest trials ($\text{send\_delay}=0.45\text{ s}$, $\text{jitter\_max}=0.25\text{ s}$). Message overhead is computed as $(\text{mix\_dummies\_sent} + \text{hb\_received}) / 10 \times 100\%$ over the $10$ honest messages. Results are shown in Table~\ref{tab:part3} and Figure~\ref{fig:part3}.
+
+\begin{table}[t]
+\centering
+\caption{Lab 8 N-1 defense results ($N=5$, $3$ trials per mode).}
+\label{tab:part3}
+\small
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Mode} & \textbf{Attack Succ.} & \textbf{Det.\ Time} & \textbf{Latency} & \textbf{Overhead} & \textbf{False Alarm} \\
+\midrule
+Baseline (Lab 8) & 100.0\% & N/A & 0.374s & 0\% & N/A \\
+Mix Dummies & \textbf{0.0\%} & N/A & 0.432s & 60\% & N/A \\
+Heartbeat Loop & \textbf{0.0\%} & \textbf{1.101s} & 0.361s & 70\% & \textbf{0.0\%} \\
+Combined & \textbf{0.0\%} & \textbf{1.086s} & 0.432s & 130\% & N/A\textsuperscript{*} \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}
+\parbox{0.96\columnwidth}{\scriptsize\textsuperscript{*}Combined uses the identical heartbeat watchdog and parameters as Heartbeat Loop; mix dummies are added only at flush time after heartbeat checks pass.}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/part3_summary.png}
+  \caption{N-1 attack success rate, honest sender latency, and message overhead across all four mix configurations.}
+  \label{fig:part3}
+\end{figure}
+
+In honest traffic, \texttt{heartbeat} slightly reduces mean latency ($0.374\text{ s} \to 0.361\text{ s}$) because accepted heartbeats count toward the $N=5$ pool threshold and trigger flushes sooner, whereas \texttt{mix\_dummy} and \texttt{combined} raise latency to $0.432\text{ s}$ because \texttt{pool\_keep=1} retains one message across an extra batch round.
+
+\textbf{Limitations.} In \texttt{mix\_dummy} mode, keeping \texttt{to} in plaintext for Lab~8 receiver routing defeats the unmodified \texttt{attack\_server.py} (which subtracts dummy bodies rather than filtering by recipient), but leaves the mix vulnerable to a smarter attacker performing long-term recipient-intersection or filtering \texttt{/batch} by the victim's target recipient. In \texttt{heartbeat} mode, halting batch emission stops the $(n-1)$ leak in $1.101\text{ s}$ ($0.35\text{ s}$ cadence plus $0.7\text{ s}$ grace over $2$ misses), but allows an active adversary to cause denial-of-service---though \texttt{-\/-hb-action pad} offers a liveness-preserving fallback at higher cover cost.
+
+\section{Conclusion}
+Time-Binned Spearman's $\rho$ Cross-Correlation bridges the gap between TCP segments and Tor cells, improving $10 \times 10$ Shadow Top-1 accuracy from $0\%$--$10\%$ (IPAT baselines) to $100\%$ ($\text{AUC}=1.000$) even on strict overlap windows. Evaluating four padding strategies revealed that pure additive constant-rate chaff cannot break rank-based correlation, whereas burst-shaped decoys reduce true-pair $\rho$ from $0.808$ to $0.308$. Finally, combining opaque fixed-size envelopes, mix-generated cover dummies, and authenticated heartbeat loops eliminates Lab8 $(n-1)$ victim isolation ($100\% \to 0\%$) with $1.101\text{ s}$ detection latency and $0\%$ false alarms under slow honest traffic.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}

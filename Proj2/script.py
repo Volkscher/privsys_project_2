@@ -1,9 +1,9 @@
 from scapy.all import rdpcap, IP, TCP
 from scipy.stats import pearsonr
 
-# TODO
 # Pearson R and Cross Correlation Done
-# Next step is to do the shadow part of the lab 7 (setup our network but in shadow this time)
+# Next step is to do the shadow part of the lab 7 (setup our network but in shadow this time), done
+# Initial script for testing and labs, moved stuff from here to other scripts in proj2
 
 
 def extractPackets(pcap_file):

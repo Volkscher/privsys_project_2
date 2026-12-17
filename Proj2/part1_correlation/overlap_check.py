@@ -240,7 +240,7 @@ def plot_results(
         ax2.text(xi, max(r["mean_pos"], 0) + 0.03, f"Top-1:\n{r['top1_hits']}/{NUM_CLIENTS}", ha="center", fontsize=8)
     ax2.set_xticks(x)
     ax2.set_xticklabels([f"{b}s" for b in sweep_bins])
-    ax2.set_ylim(-0.05, 1.02)
+    ax2.set_ylim(-0.05, 1.12)
     ax2.set_title("Pairwise-Overlap Spearman vs. Bin Width")
     ax2.set_xlabel("Bin width (Δt)")
     ax2.set_ylabel("Mean Spearman's ρ")

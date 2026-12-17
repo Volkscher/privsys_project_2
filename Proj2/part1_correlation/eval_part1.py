@@ -37,22 +37,19 @@ def load_host_ips(pcap_dir: str) -> tuple[set[str], dict[int, str]]:
     return relay_ips, server_ips
 
 
-def extract_client_flow(
-    pcap_path: str,
-    relay_ips: set[str],
-    orport: int = ORPORT,
-    direction: str = "both",
-    start_time: float = 1490.0,
-) -> tuple[np.ndarray, np.ndarray]:
+def extract_client_flow(pcap_path: str,relay_ips: set[str],orport: int = ORPORT,direction: str = "both",start_time: float = 1490.0) -> tuple[np.ndarray, np.ndarray]:
     """Extract sorted (timestamps, IP lengths) for client <-> Tor relay traffic."""
     records = []
     with PcapReader(pcap_path) as reader:
         for pkt in reader:
             if not (pkt.haslayer(IP) and pkt.haslayer(TCP)):
                 continue
+            
             t = float(pkt.time)
+            
             if t < start_time:
                 continue
+            
             ip = pkt[IP]
             tcp = pkt[TCP]
             is_out = (ip.dst in relay_ips and tcp.dport == orport)
@@ -75,14 +72,9 @@ def extract_client_flow(
     return arr[:, 0], arr[:, 1]
 
 
-def extract_exit_flows(
-    exit_pcaps: list[str],
-    server_ips: dict[int, str],
-    http_port: int = HTTP_PORT,
-    direction: str = "both",
-    start_time: float = 1490.0,
-) -> dict[int, tuple[np.ndarray, np.ndarray]]:
+def extract_exit_flows(exit_pcaps: list[str],server_ips: dict[int, str],http_port: int = HTTP_PORT,direction: str = "both",start_time: float = 1490.0,) -> dict[int, tuple[np.ndarray, np.ndarray]]:
     """Merge exit1 + exit2 PCAPs and split ground-truth flows by fileserver IP."""
+    
     ip_to_idx = {ip: idx for idx, ip in server_ips.items()}
     buckets: dict[int, list[tuple[float, int]]] = {
         i: [] for i in range(1, NUM_CLIENTS + 1)
@@ -125,11 +117,15 @@ def extract_exit_flows(
 def pearson_baseline(x: np.ndarray, y: np.ndarray) -> float:
     """Naive Pearson's r on IPATs truncated to min(|x|, |y|)."""
     n = min(len(x), len(y))
+    
     if n < 2:
         return 0.0
+    
     xs, ys = x[:n], y[:n]
+    
     if np.std(xs) == 0.0 or np.std(ys) == 0.0:
         return 0.0
+    
     r = float(pearsonr(xs, ys)[0])
     return 0.0 if np.isnan(r) else r
 
@@ -138,6 +134,7 @@ def sliding_xcorr_pearson(x: np.ndarray, y: np.ndarray) -> float:
     """Exact sliding-window Pearson cross-correlation over all valid shifts k."""
     if len(x) > len(y):
         x, y = y, x
+        
     m, n = len(x), len(y)
     if m < 2:
         return 0.0
@@ -169,14 +166,7 @@ def sliding_xcorr_pearson(x: np.ndarray, y: np.ndarray) -> float:
     return float(np.max(corrs))
 
 
-def time_binned_spearman(
-    c_times: np.ndarray,
-    e_times: np.ndarray,
-    bin_size: float = 0.5,
-    max_lag_sec: float = 5.0,
-    c_weights: np.ndarray | None = None,
-    e_weights: np.ndarray | None = None,
-) -> float:
+def time_binned_spearman(c_times: np.ndarray,e_times: np.ndarray,bin_size: float = 0.5,max_lag_sec: float = 5.0,c_weights: np.ndarray | None = None,e_weights: np.ndarray | None = None,) -> float:
     """Time-binned packet/byte volume cross-correlation using Spearman's rho."""
     if len(c_times) == 0 or len(e_times) == 0:
         return 0.0
